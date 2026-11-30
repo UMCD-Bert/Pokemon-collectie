@@ -3,7 +3,7 @@
 Eén zelfstandig HTML-bestand (`index.html`, lokaal soms ook aangeleverd als
 `supabase_pokemon_collectie.html`), gehost op GitHub Pages, met Supabase als
 backend (gratis tier, publishable key hardcoded in het bestand). Gedeeld door
-twee gebruikers (Bert & Ellen). Huidige versie: **v3.38**. Sinds v3.17 een echte PWA (`manifest.json`,
+twee gebruikers (Bert & Ellen). Huidige versie: **v3.39**. Sinds v3.17 een echte PWA (`manifest.json`,
 `service-worker.js`, `icons/`, Pokéball-icoon uit `icon-source.svg`); updates
 comen vanzelf door (service worker haalt netwerk-eerst met `cache: 'no-store'`),
 dus de snelkoppeling hoeft na een deploy niet opnieuw toegevoegd te worden.
@@ -168,7 +168,12 @@ repo, dit CLAUDE.md hoeft ze niet te reproduceren.
 - **Foto's:** TCGdex-URL's zijn een basis-URL (app plakt `/low.png` of `/high.png`
   erachter); foto's die de job uit **pokemontcg.io** aanvult zijn volledige
   bestands-URL's (groot = `_hires`). **Toon foto's altijd via `cardImgLow()` /
-  `cardImgHigh()`**, nooit zelf een suffix plakken. "Deze set opnieuw ophalen"
+  `cardImgHigh()`**, nooit zelf een suffix plakken. **Scrydex** (`images.scrydex.com/pokemon/<id>/small|medium|large`, zonder extensie; pokemontcg.io
+  geeft dit voor nieuwe sets) heeft een eigen regel: klein = `/small`, groot = `/large` (web: `scrydexImg`, native: `kaartFotoKlein/Groot`,
+  job: `groteFoto` in `scripts/lib/eigenfotos.mjs`). Let op: Scrydex geeft voor een onbekende kaart géén 404 maar een standaardplaatje
+  (herkennen aan dezelfde ETag als een niet-bestaand id). Op 30-11-2026 zijn zo 209 ontbrekende/kapotte setfoto's gevuld
+  (`afbeelding_bron='pokemontcg.io'`, steekproef van 31 met het oog gecontroleerd). Eigen exemplaren zonder foto vult de job elke dag aan
+  uit de setcache (fase `ownphotos`; de apps kopiëren de foto alleen bij het toevoegen). "Deze set opnieuw ophalen"
   bewaart pokemontcg.io-foto's voor kaarten die TCGdex niet heeft.
   pokemontcg.io is flaky (tijdelijke 500/502) — de job probeert opnieuw en slaat
   een set anders over tot de volgende run. **Prijzen uit pokemontcg.io niet gebruiken**
@@ -182,7 +187,7 @@ repo, dit CLAUDE.md hoeft ze niet te reproduceren.
   PokéWallet loopt alleen via de nachtelijke job (de key mag niet in de publieke app).
 - **Job lokaal testen:** `DRY_RUN=1 JOB_PHASES=photos,pwprices,history node
   scripts/update-prices.mjs` met `SUPABASE_URL`/`SUPABASE_KEY` (+ `POKEWALLET_KEY`);
-  fasen: `sets,tcgdex,photos,pwprices,instances,history`. De `tcgdex`-fase duurt ~2,5 uur.
+  fasen: `sets,tcgdex,photos,ownphotos,pwprices,instances,history`. De `tcgdex`-fase duurt ~2,5 uur.
 
 ### Ontbrekende foto's aanvullen (dialoog met Bert)
 
@@ -382,6 +387,7 @@ Geldt voor de webapp én de native app (`~/Documenten/Xcode/Berts Code Base/Poke
 - v3.26: regionale vormen en Nidoran koppelen op naam aan de juiste Pokémon.
 - v3.27: Vervanglijst (printlijst kaarten met prioriteit om te vervangen).
 - v3.34: handmatig geplaatste foto's worden goed getoond en bewaard.
+- v3.39: Scrydex-foto's (o.a. heel Delta Reign) worden weer getoond; de job vult lege foto's van eigen exemplaren aan.
 - v3.38: Pokédex-binder als gewone binder: de webapp leest/schrijft `binder_kaarten` (spel `pokedex`) in plaats van alleen de vlag `in_pokedex` (die de database spiegelt); zelfde stap als native build 51.
 - v3.37: kaarten van twee Pokémon ("Darkrai & Cresselia LEGEND", "Pikachu & Zekrom GX") hangen onder de eerst genoemde Pokémon (backlog-besluit A, 6-11-2026; ook `KaartLogica.eerstGenoemd` in de native app).
 - v3.36: Verkoop en Sealed tonen alleen Pokémon (kavels en sealed van Lorcana/Magic horen bij de native app; `spel`-kolom).

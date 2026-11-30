@@ -2078,7 +2078,7 @@
   // App-versienummer: bij elke inhoudelijke wijziging hier ophogen (bijv. 1.1 -> 1.2),
   // zodat je op je telefoon direct kunt zien of de nieuwste versie geladen is
   // (handig bij twijfel over PWA-cache).
-  const APP_VERSION = '3.38';
+  const APP_VERSION = '3.39';
   document.getElementById('appVersion').textContent = `v${APP_VERSION}`;
   document.getElementById('settingsVersion').textContent = `Versie ${APP_VERSION}`;
 
@@ -5273,12 +5273,19 @@
     return `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${priceFreshnessColor(updatedAt)};margin-right:5px;vertical-align:middle;" title="${tip}"></span>`;
   }
 
-  // Foto's in de setcache komen uit twee bronnen: TCGdex (basis-URL, daar hoort
-  // /low.png of /high.png achter) en pokemontcg.io (volledige bestands-URL, groot
-  // = _hires). Altijd via deze helpers tonen, nooit zelf een suffix plakken.
+  // Foto's in de setcache komen uit meerdere bronnen: TCGdex (basis-URL, daar hoort
+  // /low.png of /high.png achter), pokemontcg.io (volledige bestands-URL, groot
+  // = _hires) en Scrydex (eindigt op de maat, zonder extensie).
+  // Altijd via deze helpers tonen, nooit zelf een suffix plakken.
   function isFullImageUrl(u) { return /\.(png|jpe?g|webp)(\?.*)?$/i.test(u || ''); }
-  function cardImgLow(u) { return isFullImageUrl(u) ? u : `${u}/low.png`; }
+  function scrydexImg(u, maat) {
+    const m = /^(https:\/\/images\.scrydex\.com\/.+\/)(small|medium|large)$/.exec(u || '');
+    return m ? m[1] + maat : null;
+  }
+  function cardImgLow(u) { return scrydexImg(u, 'small') || (isFullImageUrl(u) ? u : `${u}/low.png`); }
   function cardImgHigh(u) {
+    const scrydex = scrydexImg(u, 'large');
+    if (scrydex) return scrydex;
     if (!isFullImageUrl(u)) return `${u}/high.png`;
     // alleen pokemontcg.io heeft een _hires-variant; handmatig geplaatste foto's zijn al groot genoeg
     return /images\.pokemontcg\.io/.test(u) ? u.replace(/(\.[a-z]+)(\?.*)?$/i, '_hires$1$2') : u;

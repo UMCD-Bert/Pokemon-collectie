@@ -3,7 +3,8 @@ const SUPABASE_KEY = process.env.SUPABASE_KEY;
 const TCGDEX_BASE = 'https://api.tcgdex.net/v2/en';
 const REQUEST_DELAY_MS = 120;
 import { niveauWaarde, aanDeBeurt, GRENS_LAAG } from './lib/verversniveau.mjs';
-const PHASES = new Set((process.env.JOB_PHASES || 'sets,tcgdex,photos,pwprices,instances,history').split(',').map(x => x.trim()));
+import { planFotoAanvulling } from './lib/eigenfotos.mjs';
+const PHASES = new Set((process.env.JOB_PHASES || 'sets,tcgdex,photos,ownphotos,pwprices,instances,history').split(',').map(x => x.trim()));
 const DRY_RUN = process.env.DRY_RUN === '1';
 const POKEWALLET_KEY = process.env.POKEWALLET_KEY || '';
 const PW_BASE = 'https://api.pokewallet.io';
@@ -233,6 +234,24 @@ async function fillMissingPhotos() {
   return filled;
 }
 
+// ---------- Lege foto's van eigen exemplaren aanvullen uit de setcache ----------
+async function fillOwnPhotos() {
+  const LEEG = 'or=(afbeelding.is.null,afbeelding.eq.)';
+  const leeg = await fetchAllPages('kaart_exemplaren', `select=id,set_naam,kaartnummer,afbeelding&${LEEG}&set_naam=not.is.null&kaartnummer=not.is.null&order=id.asc`);
+  if (leeg.length === 0) return 0;
+  const cache = await fetchAllPages('tcg_set_kaarten', 'select=set_naam,kaartnummer,afbeelding&afbeelding=not.is.null&order=id.asc');
+  let n = 0;
+  for (const { url, ids } of planFotoAanvulling(leeg, cache, normNum)) {
+    // Het leeg-filter ook bij het schrijven: een intussen zelf toegevoegde foto blijft staan.
+    const res = await fetch(restUrl('kaart_exemplaren', `?id=in.(${ids.join(',')})&${LEEG}`), {
+      method: 'PATCH', headers: authHeaders({ Prefer: 'return=minimal' }), body: JSON.stringify({ afbeelding: url })
+    });
+    if (res.ok) n += ids.length;
+  }
+  console.log(`Eigen foto's: ${n} van ${leeg.length} lege exemplaren aangevuld uit de setcache.`);
+  return n;
+}
+
 // ---------- Prijzen aanvullen uit PokéWallet (Cardmarket-EUR) voor kaarten waar TCGdex niets heeft ----------
 const PW_SET_OVERRIDES = { '30th classic collection': '30th Celebration - Classic Collection' };
 let pwCalls = 0;
@@ -434,6 +453,7 @@ async function main() {
   }
 
   await runPhase('photos', fillMissingPhotos);
+  await runPhase('ownphotos', fillOwnPhotos);
   await runPhase('pwprices', fillPricesFromPokewallet);
 
   if (PHASES.has('instances')) {
