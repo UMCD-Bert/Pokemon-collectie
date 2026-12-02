@@ -3,6 +3,7 @@ const SUPABASE_KEY = process.env.SUPABASE_KEY;
 const TCGDEX_BASE = 'https://api.tcgdex.net/v2/en';
 const REQUEST_DELAY_MS = 120;
 import { niveauWaarde, aanDeBeurt, GRENS_LAAG } from './lib/verversniveau.mjs';
+import { fetchHerhaal } from './lib/netwerk.mjs';
 import { planFotoAanvulling } from './lib/eigenfotos.mjs';
 const PHASES = new Set((process.env.JOB_PHASES || 'sets,tcgdex,photos,ownphotos,pwprices,instances,history').split(',').map(x => x.trim()));
 const DRY_RUN = process.env.DRY_RUN === '1';
@@ -60,7 +61,7 @@ async function fetchAllPages(table, query) {
   let offset = 0;
   const pageSize = 1000;
   while (true) {
-    const res = await fetch(restUrl(table, `?${query}&limit=${pageSize}&offset=${offset}`), { headers: authHeaders() });
+    const res = await fetchHerhaal(restUrl(table, `?${query}&limit=${pageSize}&offset=${offset}`), { headers: authHeaders() });
     if (!res.ok) throw new Error(`${table} ophalen mislukt: status ${res.status} — ${await res.text()}`);
     const batch = await res.json();
     all = all.concat(batch);
@@ -79,7 +80,7 @@ async function checkAangekondigdeSets() {
   let setsGeimporteerd = 0;
   let rows;
   try {
-    const res = await fetch(restUrl('aangekondigde_sets', '?select=id,serie,set_naam,tcgdex_naam&opgehaald=eq.false'), { headers: authHeaders() });
+    const res = await fetchHerhaal(restUrl('aangekondigde_sets', '?select=id,serie,set_naam,tcgdex_naam&opgehaald=eq.false'), { headers: authHeaders() });
     if (!res.ok) return 0;
     rows = await res.json();
   } catch (err) {
@@ -144,14 +145,14 @@ async function checkAangekondigdeSets() {
 
       // Eerst leegmaken (zoals de "Deze set ophalen"-knop): twee elkaar
       // overlappende runs hadden anders dubbele kaarten opgeleverd.
-      const delRes = await fetch(restUrl('tcg_set_kaarten', `?set_naam=eq.${encodeURIComponent(row.set_naam)}`), { method: 'DELETE', headers: authHeaders() });
+      const delRes = await fetchHerhaal(restUrl('tcg_set_kaarten', `?set_naam=eq.${encodeURIComponent(row.set_naam)}`), { method: 'DELETE', headers: authHeaders() });
       if (!delRes.ok) { console.error(`Leegmaken van ${row.set_naam} mislukt:`, await delRes.text()); continue; }
-      const insRes = await fetch(restUrl('tcg_set_kaarten'), {
+      const insRes = await fetchHerhaal(restUrl('tcg_set_kaarten'), {
         method: 'POST', headers: authHeaders({ Prefer: 'return=minimal' }), body: JSON.stringify(newRows)
       });
       if (!insRes.ok) { console.error(`Opslaan van ${row.set_naam} mislukt:`, await insRes.text()); continue; }
 
-      await fetch(restUrl('aangekondigde_sets', `?id=eq.${row.id}`), {
+      await fetchHerhaal(restUrl('aangekondigde_sets', `?id=eq.${row.id}`), {
         method: 'PATCH', headers: authHeaders({ Prefer: 'return=minimal' }),
         body: JSON.stringify({ opgehaald: true, opgehaald_op: new Date().toISOString() })
       });
@@ -222,7 +223,7 @@ async function fillMissingPhotos() {
       // Eerst op kaartnummer; lukt dat niet (bijv. Classic Collection heeft andere nummering), dan op unieke kaartnaam.
       const url = images.get(normNum(row.kaartnummer)) || byName.get(normalizeSetName(row.naam)) || null;
       if (!url) continue;
-      const res = await fetch(restUrl('tcg_set_kaarten', `?id=eq.${row.id}`), {
+      const res = await fetchHerhaal(restUrl('tcg_set_kaarten', `?id=eq.${row.id}`), {
         method: 'PATCH', headers: authHeaders({ Prefer: 'return=minimal' }),
         body: JSON.stringify({ afbeelding: url, afbeelding_bron: 'pokemontcg.io' })
       });
@@ -243,7 +244,7 @@ async function fillOwnPhotos() {
   let n = 0;
   for (const { url, ids } of planFotoAanvulling(leeg, cache, normNum)) {
     // Het leeg-filter ook bij het schrijven: een intussen zelf toegevoegde foto blijft staan.
-    const res = await fetch(restUrl('kaart_exemplaren', `?id=in.(${ids.join(',')})&${LEEG}`), {
+    const res = await fetchHerhaal(restUrl('kaart_exemplaren', `?id=in.(${ids.join(',')})&${LEEG}`), {
       method: 'PATCH', headers: authHeaders({ Prefer: 'return=minimal' }), body: JSON.stringify({ afbeelding: url })
     });
     if (res.ok) n += ids.length;
@@ -261,7 +262,7 @@ const pwPriceByKey = new Map(); // `${set_naam lower}|||${genormaliseerd nummer}
 async function pwGet(path) {
   if (pwStop || pwCalls >= PW_MAX_CALLS) { pwStop = true; return null; }
   pwCalls++;
-  const res = await fetch(PW_BASE + path, { headers: { ...UA_HEADERS, 'X-API-Key': POKEWALLET_KEY } });
+  const res = await fetchHerhaal(PW_BASE + path, { headers: { ...UA_HEADERS, 'X-API-Key': POKEWALLET_KEY } });
   if (res.status === 429) { pwStop = true; console.log('PokéWallet: limiet bereikt, de rest volgt een volgende run.'); return null; }
   if (!res.ok) throw new Error('PokéWallet status ' + res.status);
   await sleep(300);
@@ -346,7 +347,7 @@ async function fillPricesFromPokewallet() {
         patch.prijs_bron = 'pw-geen';
         patch.prijs_updated = new Date().toISOString();
       } else continue;
-      const res = await fetch(restUrl('tcg_set_kaarten', `?id=eq.${row.id}`), {
+      const res = await fetchHerhaal(restUrl('tcg_set_kaarten', `?id=eq.${row.id}`), {
         method: 'PATCH', headers: authHeaders({ Prefer: 'return=minimal' }), body: JSON.stringify(patch)
       });
       if (res.ok && any) { n++; updated++; }
@@ -386,7 +387,7 @@ async function recordPriceHistory() {
     rows.push({ set_naam: i.set_naam, kaartnummer: num, versie: i.versie, prijs: w, bron: (i.prijs_handmatig_datum || i.prijs_vast) ? 'handmatig' : 'cardmarket' });
   }
   for (let i = 0; i < rows.length; i += 500) {
-    const res = await fetch(restUrl('prijs_historie'), {
+    const res = await fetchHerhaal(restUrl('prijs_historie'), {
       method: 'POST', headers: authHeaders({ Prefer: 'return=minimal' }), body: JSON.stringify(rows.slice(i, i + 500))
     });
     if (!res.ok) throw new Error('prijsverloop opslaan mislukt: ' + await res.text());
@@ -441,7 +442,7 @@ async function main() {
           if (!any) continue;
         }
         if (any) patch.prijs_bron = 'tcgdex';
-        const patchRes = await fetch(restUrl('tcg_set_kaarten', `?id=eq.${row.id}`), {
+        const patchRes = await fetchHerhaal(restUrl('tcg_set_kaarten', `?id=eq.${row.id}`), {
           method: 'PATCH', headers: authHeaders({ Prefer: 'return=minimal' }), body: JSON.stringify(patch)
         });
         if (patchRes.ok) kaartenVerwerkt++;
@@ -486,7 +487,7 @@ async function main() {
       // goedkope kaarten (onder € 0,50, ook volgens de setcache van vandaag) maar eens per 30 dagen; een stijger telt meteen weer mee
       if (niveauWaarde(inst.waarde, price) < GRENS_LAAG && !aanDeBeurt(inst.prijs_gecontroleerd_op, 30)) { overgeslagenGoedkoop++; continue; }
       try {
-        const res = await fetch(restUrl('kaart_exemplaren', `?id=eq.${inst.id}`), {
+        const res = await fetchHerhaal(restUrl('kaart_exemplaren', `?id=eq.${inst.id}`), {
           method: 'PATCH', headers: authHeaders({ Prefer: 'return=minimal' }),
           body: JSON.stringify({ waarde: price, prijs_bron_datum: datum, prijs_handmatig_datum: null })
         });
@@ -506,7 +507,7 @@ async function main() {
 
 async function writeLog({ setsVerwerkt, kaartenVerwerkt, nieuweSetsGeimporteerd, succes, foutmelding }) {
   try {
-    await fetch(restUrl('prijs_update_log'), {
+    await fetchHerhaal(restUrl('prijs_update_log'), {
       method: 'POST', headers: authHeaders({ Prefer: 'return=minimal' }),
       body: JSON.stringify({
         run_at: new Date().toISOString(),

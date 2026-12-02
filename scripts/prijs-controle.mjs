@@ -10,6 +10,7 @@
 // Verversritme per druk naar waarde (scripts/lib/verversniveau.mjs): vanaf € 4 dagelijks, € 0,50 tot € 4 wekelijks, daaronder maandelijks.
 //   DRY_RUN=1 alleen rekenen en tonen · ONLY_SET="Neo Revelation" · MAX_DRUKKEN=30 · PW_MAX_CALLS=380 · PW_PACE_MS=38000 (100 per uur toegestaan)
 import { oordeel, springerigheid, eur } from './lib/prijsoordeel.mjs';
+import { fetchHerhaal } from './lib/netwerk.mjs';
 import { verversDagen, niveauWaarde, aanDeBeurt, TCGPLAYER_DAGEN } from './lib/verversniveau.mjs';
 
 const SUPABASE_URL = process.env.SUPABASE_URL, SUPABASE_KEY = process.env.SUPABASE_KEY, PW_KEY = process.env.POKEWALLET_KEY || '';
@@ -31,18 +32,27 @@ const PW_SET = { '30th classic collection': '30th Celebration - Classic Collecti
 async function sbAll(table, query) {
   let alles = [], offset = 0;
   for (;;) {
-    const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}&limit=1000&offset=${offset}`, { headers: SB });
+    const r = await fetchHerhaal(`${SUPABASE_URL}/rest/v1/${table}?${query}&limit=1000&offset=${offset}`, { headers: SB });
     if (!r.ok) throw new Error(`${table}: status ${r.status}`);
     const b = await r.json(); alles = alles.concat(b);
     if (b.length < 1000) return alles;
     offset += 1000;
   }
 }
+// Een netwerkfout wordt eerst opnieuw geprobeerd; blijft het mislukken, dan slaan we dit ene exemplaar over
+// (de volgende run pakt het weer op). Veel mislukkingen achter elkaar = Supabase echt onbereikbaar: dan stoppen.
+let patchMislukt = 0;
 async function sbPatch(table, filter, body) {
   if (DRY_RUN) return true;
-  const r = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${filter}`, { method: 'PATCH', headers: { ...SB, Prefer: 'return=minimal' }, body: JSON.stringify(body) });
-  if (!r.ok) console.log(`  ! ${table} patch ${r.status}: ${(await r.text()).slice(0, 200)}`);
-  return r.ok;
+  try {
+    const r = await fetchHerhaal(`${SUPABASE_URL}/rest/v1/${table}?${filter}`, { method: 'PATCH', headers: { ...SB, Prefer: 'return=minimal' }, body: JSON.stringify(body) });
+    if (r.ok) { patchMislukt = 0; return true; }
+    console.log(`  ! ${table} patch ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  } catch (err) {
+    console.log(`  ! ${table} patch ${filter}: ${err && (err.cause && err.cause.code || err.message)}`);
+  }
+  if (++patchMislukt >= 10) throw new Error('Supabase onbereikbaar: 10 schrijfacties achter elkaar mislukt');
+  return false;
 }
 
 // ---------- PokéWallet met budget en tempo ----------
@@ -52,7 +62,9 @@ async function pw(path) {
   const wacht = laatste + PW_PACE_MS - Date.now();
   if (wacht > 0 && pwCalls >= 3) await sleep(wacht);   // de eerste paar verzoeken meteen, daarna 1 per PW_PACE_MS
   laatste = Date.now(); pwCalls++;
-  const r = await fetch('https://api.pokewallet.io' + path, { headers: { 'X-API-Key': PW_KEY, 'User-Agent': 'pokemon-collectie-job/1.0', Accept: 'application/json' } });
+  let r;
+  try { r = await fetchHerhaal('https://api.pokewallet.io' + path, { headers: { 'X-API-Key': PW_KEY, 'User-Agent': 'pokemon-collectie-job/1.0', Accept: 'application/json' } }); }
+  catch (err) { console.log(`PokéWallet ${path}: ${err && (err.cause && err.cause.code || err.message)}`); return null; }
   if (r.status === 429) { console.log('PokéWallet: limiet bereikt, rest volgende keer.'); pwStop = true; return null; }
   if (!r.ok) { console.log(`PokéWallet ${path} status ${r.status}`); return null; }
   return r.json();

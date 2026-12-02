@@ -241,6 +241,12 @@ Zuivere logica + tests: `scripts/lib/verversniveau.mjs` (`node --test scripts/te
 - `prijs_historie`: onder € 0,50 maandelijks een meting in plaats van wekelijks (sprong >= 25% en >= € 0,10 blijft direct).
 - `ruw.datum` (oud, gold voor beide bronnen) is vervangen door `ruw.cm.datum` en `ruw.tpDatum`; oude rijen vallen terug op `ruw.datum`.
 
+### Netwerkstoringen in de jobs (2-12-2026)
+
+Op 2-12-2026 stopte de prijscontrole na 2 uur door één `ECONNRESET` bij een Supabase-schrijfactie (geen herhaling ingebouwd). Nu doen `prijs-controle.mjs` en `update-prices.mjs` al hun Supabase- en PokéWallet-verzoeken via
+`fetchHerhaal` (`scripts/lib/netwerk.mjs`, tests in `scripts/test/netwerk.test.mjs`): netwerkfout of 5xx = tot 4 pogingen met 2/4/8 s pauze; 4xx en 429 niet. In de prijscontrole slaat `sbPatch` een exemplaar dat na alle pogingen
+mislukt over (de volgende run pakt het op) en stopt pas na 10 mislukkingen achter elkaar. Nieuwe scripts: gebruik dezelfde helper.
+
 ### Waarde door de tijd (25-10-2026)
 
 `scripts/waarde-snapshot.mjs` (laatste stap van de dagelijkse job) bewaart per dag per spel een rij in `waarde_historie` (datum, spel, kaarten_waarde, sealed_waarde, aantal, unieke,
