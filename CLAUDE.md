@@ -3,7 +3,7 @@
 Eén zelfstandig HTML-bestand (`index.html`, lokaal soms ook aangeleverd als
 `supabase_pokemon_collectie.html`), gehost op GitHub Pages, met Supabase als
 backend (gratis tier, publishable key hardcoded in het bestand). Gedeeld door
-twee gebruikers (Bert & Ellen). Huidige versie: **v3.39**. Sinds v3.17 een echte PWA (`manifest.json`,
+twee gebruikers (Bert & Ellen). Huidige versie: **v3.40**. Sinds v3.17 een echte PWA (`manifest.json`,
 `service-worker.js`, `icons/`, Pokéball-icoon uit `icon-source.svg`); updates
 comen vanzelf door (service worker haalt netwerk-eerst met `cache: 'no-store'`),
 dus de snelkoppeling hoeft na een deploy niet opnieuw toegevoegd te worden.
@@ -310,7 +310,8 @@ niet bezit blijven van TCGdex afhangen. Handmatig draaien: `SUPABASE_URL=… SUP
 - Kaartnaam → Pokédex-soort (`extractCoreSpeciesName`): negeert regionale
   voorvoegsels (Alolan/Galarian/Hisuian/Paldean) en zet ♀/♂ om naar " f"/" m"
   (Pokédex heet "Nidoran F/M"). Nodig omdat TCGdex bij sommige sets (30th
-  Celebration) helemaal geen dexid meegeeft.
+  Celebration, Delta Reign) helemaal geen dexid meegeeft. Sinds v3.40 ook Mega/M (+ X/Y), Dark/Light/Shining/Radiant,
+  BREAK, G en de Rotom-vormen. Zelfde regel in `KaartLogica.soortnaam`.
 - Bekend TCGdex-gat bij nieuwe sets: geen foto's/prijzen in de eerste dagen,
   en `heeft_normaal/holo/reverse` kan onjuist zijn (30th Celebration is
   alleen Holo; handmatig gezet, "Deze set opnieuw ophalen" zet het terug).
@@ -394,6 +395,7 @@ Geldt voor de webapp én de native app (`~/Documenten/Xcode/Berts Code Base/Poke
 - v3.27: Vervanglijst (printlijst kaarten met prioriteit om te vervangen).
 - v3.34: handmatig geplaatste foto's worden goed getoond en bewaard.
 - v3.39: Scrydex-foto's (o.a. heel Delta Reign) worden weer getoond; de job vult lege foto's van eigen exemplaren aan.
+- v3.40: Mega-, Dark-, Shining-, BREAK-, G- en Rotom-vormkaarten zonder Pokédexnummer koppelen aan de gewone soort (Delta Reign, 30th Classic).
 - v3.38: Pokédex-binder als gewone binder: de webapp leest/schrijft `binder_kaarten` (spel `pokedex`) in plaats van alleen de vlag `in_pokedex` (die de database spiegelt); zelfde stap als native build 51.
 - v3.37: kaarten van twee Pokémon ("Darkrai & Cresselia LEGEND", "Pikachu & Zekrom GX") hangen onder de eerst genoemde Pokémon (backlog-besluit A, 6-11-2026; ook `KaartLogica.eerstGenoemd` in de native app).
 - v3.36: Verkoop en Sealed tonen alleen Pokémon (kavels en sealed van Lorcana/Magic horen bij de native app; `spel`-kolom).

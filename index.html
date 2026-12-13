@@ -2078,7 +2078,7 @@
   // App-versienummer: bij elke inhoudelijke wijziging hier ophogen (bijv. 1.1 -> 1.2),
   // zodat je op je telefoon direct kunt zien of de nieuwste versie geladen is
   // (handig bij twijfel over PWA-cache).
-  const APP_VERSION = '3.39';
+  const APP_VERSION = '3.40';
   document.getElementById('appVersion').textContent = `v${APP_VERSION}`;
   document.getElementById('settingsVersion').textContent = `Versie ${APP_VERSION}`;
 
@@ -6163,11 +6163,14 @@
   // eerste "'s " weg, zodat "N's Darumaka" -> "darumaka" wordt.
   function extractCoreSpeciesName(cardName) {
     // Kaarten van twee Pokémon ("Darkrai & Cresselia LEGEND"): de eerst genoemde telt.
-    let naam = (cardName || '').trim().split(' & ')[0].trim().replace(/\s+(ex|EX|GX|VMAX|VSTAR|V-UNION|V)$/, '').trim();
+    let naam = (cardName || '').trim().split(' & ')[0].trim().replace(/\s+(ex|EX|GX|VMAX|VSTAR|V-UNION|V|BREAK|G)$/, '').trim();
     const m = naam.match(/^.+?['’‘´`]s\s+(.+)$/);
-    // Regionale vormen ("Hisuian Zorua") horen bij dezelfde Pokédex-soort als
-    // de gewone vorm; "Hisuian" e.d. is geen deel van de soortnaam.
-    return (m ? m[1] : naam).trim().replace(/^(alolan|galarian|hisuian|paldean)\s+/i, '').toLowerCase()
+    naam = (m ? m[1] : naam).trim();
+    // Mega-vormen ("Mega Golurk", "M Gardevoir", "Mega Charizard X") horen bij de gewone soort.
+    naam = naam.replace(/^(?:mega|m)\s+(.+?)(?:\s+[xy])?$/i, '$1');
+    // Regionale vormen ("Hisuian Zorua"), Dark/Light/Shining/Radiant en de Rotom-vormen zijn geen eigen soort.
+    return naam.replace(/^(alolan|galarian|hisuian|paldean|dark|light|shining|radiant)\s+/i, '')
+      .replace(/^(heat|wash|frost|fan|mow)\s+(?=rotom$)/i, '').toLowerCase()
       .replace(/\s*♀$/, ' f').replace(/\s*♂$/, ' m'); // Pokédex heet "Nidoran F"/"Nidoran M"
   }
 
