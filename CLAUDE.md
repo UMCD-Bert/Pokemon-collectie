@@ -118,6 +118,7 @@ Cardmarket-zoekresultaat) · ⚠️ Verdachte prijzen.
   (true = de job overschrijft de code nooit, bijv. MEP). Gevuld door `scripts/set-info.mjs` (stap in de dagelijkse job): Pokémon uit TCGdex, aangevuld met pokemontcg.io; Lorcana/Magic alleen de code.
   Ontbrekende symbolen met de hand ingevuld (Scrydex `<id>-symbol/symbol`, pokemontcg.io `<id>/symbol.png`); onvolledige rijen zoekt de job maandags opnieuw op (of `FORCE=1`), en laat bestaande waarden staan.
   Webapp: `loadSetInfo`, `setKopHtml(naam)` (symbool + markering + naam + code) in Serie/Set-kop, kaartvensters, kaartdetail, Alle bekende drukken en de set-lijsten van het dashboard. Native: `SetLabel`.
+- **Lorcana-logo's (18-12-2026):** `set_info.logo` voor de 14 hoofdsets (code 1–14) = officiële set-banner (512×288) van de kaartensite van Ravensburger (`api.lorcana.ravensburger.com/images/en/set<N>/thumbnails/…png`, hash in de url wisselt; uit de HTML van `cards.disneylorcana.com/en-US/` te halen), met de hand gespiegeld naar `afbeeldingen/setlogos/lorcana-<N>.png`. Promo's en Q-sets hebben geen banner. Alleen native (Lorcana-setpagina); nieuwe sets moeten met de hand worden toegevoegd (niet in de job).
 - `verkoop_bundels` — zie het tabblad Verkoop.
 - **Pokédex-binder (v3.38):** een gewone binder in `binders` (id 16, `spel = 'pokedex'`) met de kaart per Pokémon in `binder_kaarten`
   (`spel = 'pokedex'`, `slot` = Pokédexnummer = `pokemon.id`, `exemplaar_id` = tekst). De webapp leest en schrijft die plekken
