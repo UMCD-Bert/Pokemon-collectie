@@ -490,6 +490,12 @@
   .ci-empty { font-size: 11px; color: #888; text-align: center; margin: 4px 0; }
   .ci-group { margin-bottom: 6px; }
   .ci-group-title { font-size: 10px; color: #888; margin-bottom: 2px; }
+  /* Set-symbool, code en regelmarkering (tabel set_info), zoals linksonder op de kaarten */
+  .set-mark { display: inline-block; min-width: 13px; padding: 0 2px; margin-right: 4px; border: 1.3px solid currentColor; border-radius: 3px; font-size: 10px; font-weight: 800; line-height: 13px; text-align: center; vertical-align: middle; }
+  .set-sym { height: 14px; max-width: 34px; margin-right: 4px; object-fit: contain; vertical-align: middle; }
+  .set-code { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 9px; background: #eceef1; color: #555; font: 600 10px ui-monospace, Menlo, monospace; vertical-align: middle; }
+  #soSetKop { text-align: center; font-size: 15px; font-weight: 700; margin: 4px 0 2px; }
+  #soSetKop .set-sym { height: 20px; max-width: 48px; }
   .ci-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: #444; padding: 1px 0; }
   .ci-row .so-stepper { margin: 0; }
   .stepper { display: flex; flex-direction: column; }
@@ -1211,6 +1217,8 @@
     .so-card-modal-photo { background: #383838; color: #595959; }
     #allPrintsStatus { color: #8c8c8c; }
     .ap-setlabel { color: #808080; }
+    .set-code { background: #333333; color: #b3b3b3; }
+    .set-sym { background: #e6e6e6; border-radius: 3px; padding: 0 2px; }
     #noPriceSummary { color: #999999; }
     #noPriceStatusText { color: #b3b3b3; }
     #noPriceTable th, #noPriceTable td { border-bottom: 1px solid #333333; }
@@ -1578,6 +1586,7 @@
       <path id="soGaugeArc" d="M 15 100 A 85 85 0 0 1 185 100" fill="none" stroke="#3ecf8e" stroke-width="16" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100"/>
       <text id="soGaugePct" x="100" y="90" text-anchor="middle" style="font-size:22px;font-weight:800;fill:#2c3e50;">0%</text>
     </svg>
+    <div id="soSetKop"></div>
     <div class="pbar"><div class="pbar-fill" id="soGaugeBarFill"></div></div>
     <div id="soGaugeLabel">Verzameld: 0 / 0</div>
   </div>
@@ -2078,7 +2087,7 @@
   // App-versienummer: bij elke inhoudelijke wijziging hier ophogen (bijv. 1.1 -> 1.2),
   // zodat je op je telefoon direct kunt zien of de nieuwste versie geladen is
   // (handig bij twijfel over PWA-cache).
-  const APP_VERSION = '3.40';
+  const APP_VERSION = '3.41';
   document.getElementById('appVersion').textContent = `v${APP_VERSION}`;
   document.getElementById('settingsVersion').textContent = `Versie ${APP_VERSION}`;
 
@@ -2525,7 +2534,7 @@
     }
     const groups = groupInstances(list);
     return groups.map(group => {
-      const title = [group.serie, group.set_naam, group.kaartnummer ? `#${group.kaartnummer}` : ''].filter(Boolean).join(' · ') || '(geen serie/set)';
+      const title = [group.serie, setKopHtml(group.set_naam), group.kaartnummer ? `#${group.kaartnummer}` : ''].filter(Boolean).join(' · ') || '(geen serie/set)';
       const rows = group.items.map(inst => `
         <div class="ci-row" data-inst-id="${inst.id}">
           <span class="ci-versie">${inst.versie || ''}</span>
@@ -2897,7 +2906,7 @@
           <div class="so-thumb">${thumbHtml}</div>
           <div class="so-info">
             <div class="so-naam">${row.naam}</div>
-            <div class="ap-setlabel">${[row.serie ? row.serie.replace(/ Series$/, '') : null, row.set_naam].filter(Boolean).join(' · ')} #${row.kaartnummer}</div>
+            <div class="ap-setlabel">${[row.serie ? row.serie.replace(/ Series$/, '') : null, setKopHtml(row.set_naam)].filter(Boolean).join(' · ')} #${row.kaartnummer}</div>
             <div class="so-checks">${checks.join('')}</div>
           </div>
         </div>`;
@@ -4229,6 +4238,7 @@
         offset += pageSize;
       }
       await loadPokedexBinder();
+      await loadSetInfo();
       await migrateExtraInstanceParentTypes();
       await migrateLegacyOwnedToInstances();
       await migrateInitialInPokedex();
@@ -4618,7 +4628,7 @@
     }
     const groups = groupInstances(list);
     containerEl.innerHTML = groups.map(group => {
-      const title = [group.serie, group.set_naam, group.kaartnummer ? `#${group.kaartnummer}` : ''].filter(Boolean).join(' · ') || '(geen serie/set)';
+      const title = [group.serie, setKopHtml(group.set_naam), group.kaartnummer ? `#${group.kaartnummer}` : ''].filter(Boolean).join(' · ') || '(geen serie/set)';
       const groupCount = group.items.reduce((sum, i) => sum + (parseInt(i.aantal) || 1), 0);
       const groupValue = group.items.reduce((sum, i) => sum + instanceLineValue(i), 0);
       const countLabel = `${groupCount} ${groupCount === 1 ? 'exemplaar' : 'exemplaren'}`;
@@ -6140,12 +6150,41 @@
     return !!(findInstanceForSetCard(row, 'Normaal') || findInstanceForSetCard(row, 'Holo') || findInstanceForSetCard(row, 'Reverse Holo'));
   }
 
+  // ---- Set-symbool, code en regelmarkering (tabel set_info) ----
+  const setInfoMap = new Map();
+  let setInfoLoaded = false;
+  const setInfoSleutel = naam => String(naam || '').trim().toLowerCase();
+  async function loadSetInfo() {
+    if (setInfoLoaded) return;
+    try {
+      const res = await fetch(`${config.url}/rest/v1/set_info?select=set_naam,code,symbool,regelmarkering&spel=eq.pokemon&limit=1000`, { headers: authHeaders(), cache: 'no-store' });
+      if (!res.ok) throw new Error(`status ${res.status}`);
+      (await res.json()).forEach(r => setInfoMap.set(setInfoSleutel(r.set_naam), r));
+      setInfoLoaded = true;
+    } catch (e) { console.warn('Set-info laden mislukt (de app werkt zonder):', e.message); }
+  }
+  const escHtml = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  // Regelmarkering (letter in kader) + symbool vóór de naam; code erachter.
+  function setBadgeVoor(naam) {
+    const i = setInfoMap.get(setInfoSleutel(naam));
+    if (!i) return '';
+    return (i.regelmarkering ? `<span class="set-mark" title="Regelmarkering">${escHtml(i.regelmarkering)}</span>` : '') +
+      (i.symbool ? `<img class="set-sym" src="${escHtml(i.symbool)}" alt="" loading="lazy">` : '');
+  }
+  function setCodeAchter(naam) {
+    const i = setInfoMap.get(setInfoSleutel(naam));
+    return i && i.code ? `<span class="set-code">${escHtml(i.code)}</span>` : '';
+  }
+  /** Setnaam als HTML met markering, symbool en code (de naam zelf blijft zoals hij was: niet geëscaped, net als de rest van de lijsten). */
+  const setKopHtml = naam => naam ? `${setBadgeVoor(naam)}${naam}${setCodeAchter(naam)}` : '';
+
   function updateSetGauge() {
     const gaugeWrap = document.getElementById('soGaugeWrap');
     if (soCachedRows.length === 0) { gaugeWrap.style.display = 'none'; return; }
     const owned = soCachedRows.filter(rowIsOwned).length;
     const total = soCachedRows.length;
     const pct = total ? Math.round((owned / total) * 100) : 0;
+    document.getElementById('soSetKop').innerHTML = soSetInput.value.trim() ? setKopHtml(soSetInput.value.trim()) : '';
     document.getElementById('soGaugeLabel').textContent = `Verzameld: ${owned} / ${total}` + (isMobileNav() ? ` · ${pct}%` : '');
     document.getElementById('soGaugeBarFill').style.width = pct + '%';
     document.getElementById('soGaugePct').textContent = pct + '%';
@@ -6488,8 +6527,8 @@
   function openSoCardModal(row) {
     soCardModalRow = row;
     document.getElementById('soCardModalNaam').textContent = row.naam || '(onbekend)';
-    document.getElementById('soCardModalSetInfo').textContent =
-      [row.serie, row.set_naam].filter(Boolean).join(' · ') + ` #${row.kaartnummer}`;
+    document.getElementById('soCardModalSetInfo').innerHTML =
+      [row.serie, setKopHtml(row.set_naam)].filter(Boolean).join(' · ') + ` #${row.kaartnummer}`;
     document.getElementById('soCardModalStatus').textContent = '';
     renderSoCardModalPhoto(row);
     soCardModal.classList.add('open');
@@ -7964,7 +8003,7 @@
     const start = dashSetProgressPage * pageSize;
     const page = stats.slice(start, start + pageSize);
     el.innerHTML = page.map(s => `<div class="dash-row">
-        <div class="dash-row-naam">${s.setNaam}<div class="dash-row-meta">${s.ownedCount} / ${s.total}</div></div>
+        <div class="dash-row-naam">${setKopHtml(s.setNaam)}<div class="dash-row-meta">${s.ownedCount} / ${s.total}</div></div>
         <div class="dash-bar-track"><div class="dash-bar-fill" style="width:${s.pct.toFixed(1)}%"></div></div>
         <span class="dash-row-value">${s.pct.toFixed(0)}%</span>
       </div>`).join('');
@@ -8011,7 +8050,7 @@
     const page = stats.slice(start, start + pageSize);
     el.innerHTML = page.map((s, idx) => `<div class="dash-row">
         <span class="dash-row-rank">${start + idx + 1}</span>
-        <div class="dash-row-naam">${s.setNaam}</div>
+        <div class="dash-row-naam">${setKopHtml(s.setNaam)}</div>
         <span class="dash-row-value">&euro; ${fmtEuro(s.waarde)}</span>
       </div>`).join('');
     label.textContent = `${start + 1}–${start + page.length} van ${stats.length}`;

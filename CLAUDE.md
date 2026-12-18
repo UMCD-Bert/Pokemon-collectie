@@ -3,7 +3,7 @@
 Eén zelfstandig HTML-bestand (`index.html`, lokaal soms ook aangeleverd als
 `supabase_pokemon_collectie.html`), gehost op GitHub Pages, met Supabase als
 backend (gratis tier, publishable key hardcoded in het bestand). Gedeeld door
-twee gebruikers (Bert & Ellen). Huidige versie: **v3.40**. Sinds v3.17 een echte PWA (`manifest.json`,
+twee gebruikers (Bert & Ellen). Huidige versie: **v3.41**. Sinds v3.17 een echte PWA (`manifest.json`,
 `service-worker.js`, `icons/`, Pokéball-icoon uit `icon-source.svg`); updates
 comen vanzelf door (service worker haalt netwerk-eerst met `cache: 'no-store'`),
 dus de snelkoppeling hoeft na een deploy niet opnieuw toegevoegd te worden.
@@ -114,6 +114,10 @@ Cardmarket-zoekresultaat) · ⚠️ Verdachte prijzen.
   automatisch zodra TCGdex hem met kaarten kent. Nieuwe set = gewoon een rij
   toevoegen. Let op: TCGdex' setlijst bevat geen serie-info, dus de dynamische
   ontdekking in de app vult niets aan.
+- `set_info` (v3.41) — per set (spel, set_naam): `code` (PAL, MEW …), `symbool` (uitbreidingssymbool), `logo`, `regelmarkering` (letter in kader, vanaf Sword & Shield) en `code_handmatig`
+  (true = de job overschrijft de code nooit, bijv. MEP). Gevuld door `scripts/set-info.mjs` (stap in de dagelijkse job): Pokémon uit TCGdex, aangevuld met pokemontcg.io; Lorcana/Magic alleen de code.
+  Ontbrekende symbolen met de hand ingevuld (Scrydex `<id>-symbol/symbol`, pokemontcg.io `<id>/symbol.png`); onvolledige rijen zoekt de job maandags opnieuw op (of `FORCE=1`), en laat bestaande waarden staan.
+  Webapp: `loadSetInfo`, `setKopHtml(naam)` (markering + symbool + naam + code) in Serie/Set-kop, kaartvensters, kaartdetail, Alle bekende drukken en de set-lijsten van het dashboard. Native: `SetLabel`.
 - `verkoop_bundels` — zie het tabblad Verkoop.
 - **Pokédex-binder (v3.38):** een gewone binder in `binders` (id 16, `spel = 'pokedex'`) met de kaart per Pokémon in `binder_kaarten`
   (`spel = 'pokedex'`, `slot` = Pokédexnummer = `pokemon.id`, `exemplaar_id` = tekst). De webapp leest en schrijft die plekken
@@ -395,6 +399,7 @@ Geldt voor de webapp én de native app (`~/Documenten/Xcode/Berts Code Base/Poke
 - v3.27: Vervanglijst (printlijst kaarten met prioriteit om te vervangen).
 - v3.34: handmatig geplaatste foto's worden goed getoond en bewaard.
 - v3.39: Scrydex-foto's (o.a. heel Delta Reign) worden weer getoond; de job vult lege foto's van eigen exemplaren aan.
+- v3.41: set-symbool, -code en regelmarkering (tabel `set_info`) bij setnamen; zelfde stap als native build 60.
 - v3.40: Mega-, Dark-, Shining-, BREAK-, G- en Rotom-vormkaarten zonder Pokédexnummer koppelen aan de gewone soort (Delta Reign, 30th Classic).
 - v3.38: Pokédex-binder als gewone binder: de webapp leest/schrijft `binder_kaarten` (spel `pokedex`) in plaats van alleen de vlag `in_pokedex` (die de database spiegelt); zelfde stap als native build 51.
 - v3.37: kaarten van twee Pokémon ("Darkrai & Cresselia LEGEND", "Pikachu & Zekrom GX") hangen onder de eerst genoemde Pokémon (backlog-besluit A, 6-11-2026; ook `KaartLogica.eerstGenoemd` in de native app).
