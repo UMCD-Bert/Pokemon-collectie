@@ -2087,7 +2087,7 @@
   // App-versienummer: bij elke inhoudelijke wijziging hier ophogen (bijv. 1.1 -> 1.2),
   // zodat je op je telefoon direct kunt zien of de nieuwste versie geladen is
   // (handig bij twijfel over PWA-cache).
-  const APP_VERSION = '3.41';
+  const APP_VERSION = '3.42';
   document.getElementById('appVersion').textContent = `v${APP_VERSION}`;
   document.getElementById('settingsVersion').textContent = `Versie ${APP_VERSION}`;
 
@@ -6164,12 +6164,12 @@
     } catch (e) { console.warn('Set-info laden mislukt (de app werkt zonder):', e.message); }
   }
   const escHtml = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
-  // Regelmarkering (letter in kader) + symbool vóór de naam; code erachter.
+  // Symbool + regelmarkering (letter in kader) vóór de naam, in de volgorde van de kaart; code erachter.
   function setBadgeVoor(naam) {
     const i = setInfoMap.get(setInfoSleutel(naam));
     if (!i) return '';
-    return (i.regelmarkering ? `<span class="set-mark" title="Regelmarkering">${escHtml(i.regelmarkering)}</span>` : '') +
-      (i.symbool ? `<img class="set-sym" src="${escHtml(i.symbool)}" alt="" loading="lazy">` : '');
+    return (i.symbool ? `<img class="set-sym" src="${escHtml(i.symbool)}" alt="" loading="lazy">` : '') +
+      (i.regelmarkering ? `<span class="set-mark" title="Regelmarkering">${escHtml(i.regelmarkering)}</span>` : '');
   }
   function setCodeAchter(naam) {
     const i = setInfoMap.get(setInfoSleutel(naam));
