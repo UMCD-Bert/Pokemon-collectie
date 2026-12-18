@@ -6158,7 +6158,7 @@
   async function loadSetInfo() {
     if (setInfoLoaded) return;
     try {
-      const res = await fetch(`${config.url}/rest/v1/set_info?select=set_naam,code,symbool,regelmarkering&spel=eq.pokemon&limit=1000`, { headers: authHeaders(), cache: 'no-store' });
+      const res = await fetch(`${config.url}/rest/v1/set_info?select=set_naam,code,symbool,logo,regelmarkering&spel=eq.pokemon&limit=1000`, { headers: authHeaders(), cache: 'no-store' });
       if (!res.ok) throw new Error(`status ${res.status}`);
       (await res.json()).forEach(r => setInfoMap.set(setInfoSleutel(r.set_naam), r));
       setInfoLoaded = true;
