@@ -3,7 +3,7 @@
 Eén zelfstandig HTML-bestand (`index.html`, lokaal soms ook aangeleverd als
 `supabase_pokemon_collectie.html`), gehost op GitHub Pages, met Supabase als
 backend (gratis tier, publishable key hardcoded in het bestand). Gedeeld door
-twee gebruikers (Bert & Ellen). Huidige versie: **v3.42**. Sinds v3.17 een echte PWA (`manifest.json`,
+twee gebruikers (Bert & Ellen). Huidige versie: **v3.43**. Sinds v3.17 een echte PWA (`manifest.json`,
 `service-worker.js`, `icons/`, Pokéball-icoon uit `icon-source.svg`); updates
 comen vanzelf door (service worker haalt netwerk-eerst met `cache: 'no-store'`),
 dus de snelkoppeling hoeft na een deploy niet opnieuw toegevoegd te worden.
@@ -399,6 +399,7 @@ Geldt voor de webapp én de native app (`~/Documenten/Xcode/Berts Code Base/Poke
 - v3.27: Vervanglijst (printlijst kaarten met prioriteit om te vervangen).
 - v3.34: handmatig geplaatste foto's worden goed getoond en bewaard.
 - v3.39: Scrydex-foto's (o.a. heel Delta Reign) worden weer getoond; de job vult lege foto's van eigen exemplaren aan.
+- v3.43: set-logo bovenaan de setpagina (Serie/Set; `set_info.logo`).
 - v3.42: set-symbool vóór de regelmarkering (volgorde zoals op de kaart).
 - v3.41: set-symbool, -code en regelmarkering (tabel `set_info`) bij setnamen; zelfde stap als native build 60.
 - v3.40: Mega-, Dark-, Shining-, BREAK-, G- en Rotom-vormkaarten zonder Pokédexnummer koppelen aan de gewone soort (Delta Reign, 30th Classic).

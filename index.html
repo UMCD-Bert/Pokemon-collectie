@@ -496,6 +496,7 @@
   .set-code { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 9px; background: #eceef1; color: #555; font: 600 10px ui-monospace, Menlo, monospace; vertical-align: middle; }
   #soSetKop { text-align: center; font-size: 15px; font-weight: 700; margin: 4px 0 2px; }
   #soSetKop .set-sym { height: 20px; max-width: 48px; }
+  .set-logo { display: block; margin: 0 auto 6px; height: 56px; max-width: 220px; object-fit: contain; }
   .ci-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: #444; padding: 1px 0; }
   .ci-row .so-stepper { margin: 0; }
   .stepper { display: flex; flex-direction: column; }
@@ -2087,7 +2088,7 @@
   // App-versienummer: bij elke inhoudelijke wijziging hier ophogen (bijv. 1.1 -> 1.2),
   // zodat je op je telefoon direct kunt zien of de nieuwste versie geladen is
   // (handig bij twijfel over PWA-cache).
-  const APP_VERSION = '3.42';
+  const APP_VERSION = '3.43';
   document.getElementById('appVersion').textContent = `v${APP_VERSION}`;
   document.getElementById('settingsVersion').textContent = `Versie ${APP_VERSION}`;
 
@@ -6176,6 +6177,7 @@
     return i && i.code ? `<span class="set-code">${escHtml(i.code)}</span>` : '';
   }
   /** Setnaam als HTML met markering, symbool en code (de naam zelf blijft zoals hij was: niet geëscaped, net als de rest van de lijsten). */
+  const setLogoHtml = naam => { const i = setInfoMap.get(setInfoSleutel(naam)); return i && i.logo ? `<img class="set-logo" src="${escHtml(i.logo)}" alt="Logo ${escHtml(naam)}">` : ''; };
   const setKopHtml = naam => naam ? `${setBadgeVoor(naam)}${naam}${setCodeAchter(naam)}` : '';
 
   function updateSetGauge() {
@@ -6184,7 +6186,7 @@
     const owned = soCachedRows.filter(rowIsOwned).length;
     const total = soCachedRows.length;
     const pct = total ? Math.round((owned / total) * 100) : 0;
-    document.getElementById('soSetKop').innerHTML = soSetInput.value.trim() ? setKopHtml(soSetInput.value.trim()) : '';
+    document.getElementById('soSetKop').innerHTML = soSetInput.value.trim() ? setLogoHtml(soSetInput.value.trim()) + setKopHtml(soSetInput.value.trim()) : '';
     document.getElementById('soGaugeLabel').textContent = `Verzameld: ${owned} / ${total}` + (isMobileNav() ? ` · ${pct}%` : '');
     document.getElementById('soGaugeBarFill').style.width = pct + '%';
     document.getElementById('soGaugePct').textContent = pct + '%';
